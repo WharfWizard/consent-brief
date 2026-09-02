@@ -204,7 +204,13 @@ footer{background:var(--white);border-top:1px solid var(--border);padding:2rem 1
       <div id="results-view" class="hidden">
         <div class="card-head">
           <div class="card-head-left"><div class="card-title" id="r-title"></div><div class="card-subtitle" id="r-subtitle"></div></div>
-          <button class="btn btn-ghost btn-sm" id="btn-restart">↩ Start over</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" id="btn-download">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export for My Life
+            </button>
+            <button class="btn btn-ghost btn-sm" id="btn-restart">↩ Start over</button>
+          </div>
         </div>
         <div class="tab-nav">
           <button class="tab-btn active" data-tab="brief">
@@ -303,6 +309,8 @@ pisInput.addEventListener('input', function() { btnGo.disabled = !pisInput.value
 btnDemo.addEventListener('click', function() { pisInput.value = DEMO; btnGo.disabled = false; });
 btnGo.addEventListener('click', runAnalysis);
 btnRestart.addEventListener('click', restart);
+
+document.getElementById('btn-download').addEventListener('click', exportJSON);
 
 document.querySelectorAll('.tab-btn').forEach(function(btn) {
   btn.addEventListener('click', function() {
@@ -554,6 +562,41 @@ function restart() {
   ['brief','options','score'].forEach(function(t, i) { document.getElementById('tab-'+t).classList.toggle('hidden', i!==0); });
   setStep(1);
   window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function exportJSON() {
+  if (!brief) return;
+
+  var envelope = {
+    source: 'decision-brief',
+    version: '1.0',
+    exported_at: new Date().toISOString(),
+    type: 'informed-consent',
+    payload: {
+      title: brief.title,
+      subtitle: brief.subtitle,
+      decision_summary: brief.decision_summary,
+      what_it_involves: brief.what_it_involves,
+      benefits: brief.benefits,
+      risks: brief.risks,
+      questions_to_ask: brief.questions_to_ask,
+      options: brief.options,
+      criteria: brief.criteria,
+      scores: scores,
+      weights: weights
+    }
+  };
+
+  var json = JSON.stringify(envelope, null, 2);
+  var blob = new Blob([json], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'decision-brief-' + (brief.title || 'export').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 function esc(str) {
