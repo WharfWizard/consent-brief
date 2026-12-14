@@ -191,6 +191,7 @@ footer{background:var(--white);border-top:1px solid var(--border);padding:2rem 1
           <input type="file" id="file-upload" accept=".docx,.pdf,.txt" style="display:none">
           <span id="file-name" style="font-size:12px;color:var(--text-soft);"></span>
         </div>
+        <div id="trunc-msg" class="notice hidden" role="alert"></div>
         <div id="err-msg" class="error-msg hidden"></div>
         <div class="actions-row">
           <button class="btn btn-primary" id="btn-go" disabled>
@@ -317,8 +318,18 @@ var btnDemo = document.getElementById('btn-demo');
 var btnRestart = document.getElementById('btn-restart');
 var errMsg = document.getElementById('err-msg');
 
-pisInput.addEventListener('input', function() { btnGo.disabled = !pisInput.value.trim(); });
-btnDemo.addEventListener('click', function() { pisInput.value = DEMO; btnGo.disabled = false; });
+var MAX_CHARS = 70000;
+var truncMsg = document.getElementById('trunc-msg');
+function showTrunc(totalLen) {
+  if (totalLen > MAX_CHARS) {
+    truncMsg.textContent = 'This document is longer than we can read in full (' + Math.round(totalLen / 1000) + 'k characters; the limit is ' + Math.round(MAX_CHARS / 1000) + 'k). The end has been left out, so the brief may miss anything in that part. Please check the full sheet yourself, especially the sections on risks and side effects.';
+    truncMsg.classList.remove('hidden');
+  } else {
+    truncMsg.classList.add('hidden');
+  }
+}
+pisInput.addEventListener('input', function() { btnGo.disabled = !pisInput.value.trim(); showTrunc(pisInput.value.length); });
+btnDemo.addEventListener('click', function() { pisInput.value = DEMO; btnGo.disabled = false; showTrunc(DEMO.length); });
 btnGo.addEventListener('click', runAnalysis);
 btnRestart.addEventListener('click', restart);
 
@@ -338,11 +349,13 @@ document.getElementById('file-upload').addEventListener('change', async function
       // Use mammoth to extract text from Word doc
       var arrayBuffer = await file.arrayBuffer();
       var result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
-      pisInput.value = result.value.slice(0, 70000); // cap at 70k chars
+      pisInput.value = result.value; // full text kept in the box; the warning shows if it exceeds the limit
+      showTrunc(result.value.length);
       fileName.textContent = '✓ ' + file.name + ' loaded (' + Math.round(result.value.length / 1000) + 'k characters)';
     } else if (ext === 'txt') {
       var text = await file.text();
-      pisInput.value = text.slice(0, 70000);
+      pisInput.value = text;
+      showTrunc(text.length);
       fileName.textContent = '✓ ' + file.name + ' loaded';
     } else if (ext === 'pdf') {
       fileName.textContent = 'PDF upload not yet supported — please copy and paste the text instead.';
@@ -442,7 +455,7 @@ Return this exact JSON structure:
 }
 
 Patient information sheet:
-${text.slice(0, 12000)}`;
+${text.slice(0, MAX_CHARS)}`;
 
   var raw = '';
   try {
