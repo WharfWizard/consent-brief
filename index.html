@@ -338,11 +338,11 @@ document.getElementById('file-upload').addEventListener('change', async function
       // Use mammoth to extract text from Word doc
       var arrayBuffer = await file.arrayBuffer();
       var result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
-      pisInput.value = result.value.slice(0, 50000); // cap at 50k chars
+      pisInput.value = result.value.slice(0, 70000); // cap at 70k chars
       fileName.textContent = '✓ ' + file.name + ' loaded (' + Math.round(result.value.length / 1000) + 'k characters)';
     } else if (ext === 'txt') {
       var text = await file.text();
-      pisInput.value = text.slice(0, 50000);
+      pisInput.value = text.slice(0, 70000);
       fileName.textContent = '✓ ' + file.name + ' loaded';
     } else if (ext === 'pdf') {
       fileName.textContent = 'PDF upload not yet supported — please copy and paste the text instead.';
